@@ -266,6 +266,24 @@ A maintainer asked r/JetsonNano for help getting their C++/GGML audio inference 
 
 ---
 
+### 31. Running Valve's SteamOS and Windows Games on a Jetson Orin Nano: an ARM64 Gaming-Stack Bring-Up
+
+Valve's ARM64 SteamOS grafted onto an NVIDIA Jetson Orin Nano 8GB until Windows games are playable, then measured honestly. Includes four negative results that each cost real time to establish.
+
+**Key findings:**
+- "gamescope cannot scan out on Tegra" is false: the faults were DRM-master contention with a compositor that survives SIGKILL, and explicit sync left on because the convar was set via an environment variable gamescope does not read
+- Valve's aarch64 Steam client already ships the entire x86 stack (FEX-2612 depot, host+guest 32-bit thunks, an x86_64+i386 Mesa rootfs, Proton 11 ARM64) — hand-building FEX is wasted effort
+- Performance is bound by x86→ARM translation, not the GPU: TF2 median 45.7 fps at 1080p with one core saturated and the GPU ~14% loaded; Cuphead pinned at its own 60 fps vsync cap
+- A benchmark that cannot prove the player was in the world is not a gameplay benchmark — a stable, believable "165 fps median" turned out to measure the team-select camera
+- Three hardware-decode paths do not exist on T234 (no VA-API driver for nvgpu, `/dev/v4l2-nvdec` is a `c 1 3` /dev/null marker, no `VK_KHR_video_decode_*`), and software decode is cheap enough that it does not matter: 1.4–1.8 of six cores for a sustained 1080p60
+- A single failing vendor service (`set-bluetooth-mac-address`) cost 21.6 s of every boot; masking it took cold boot from 34.2 s to 16.0 s. On this image `/etc` is an overlay and unit-file edits were silently ignored across reboot — and `firewalld` is broken, installing zero nftables rules
+
+**Platform:** reComputer J3011 (Jetson Orin Nano 8GB) running Valve SteamOS aarch64 0.5.11 on L4T r39.2.1 | **Date:** December 2026
+
+[Read full paper →](steamos-arm64/research_31_steamos_arm64_jetson_orin_nano.md)
+
+---
+
 ## About
 
 Papers 1-3 document research from production deployments on a Seeed Studio reComputer J3011 (Jetson Orin Nano 8GB on a J401 carrier), emphasizing practical systems-level challenges in edge AI deployment. Papers 4-5 document findings from building and evaluating a multi-model small-LLM fine-tuning pipeline, emphasizing failure modes that produce valid-looking but degraded artifacts, and the evaluation rigor required to trust A/B comparisons between fine-tuned models. Paper 6 documents hardware-level board bring-up, covering device-discovery methodology and firmware-flashing tool regressions under real-world host constraints. Paper 7 returns to the Jetson platform at the thermal and power-management layer, documenting a configuration-encoding trap and the measurement discipline required for trustworthy thermal benchmarks. Paper 8 extends that measurement discipline to storage, characterizing an unbranded NVMe SSD non-destructively on a live system and treating the instrument itself as something requiring validation. Paper 9 returns to the strip-and-tune methodology of the early Nano papers, testing it on an Orin NX 16GB to separate what generalizes across a module family from what is board-specific and must be re-derived. Papers 10-14 are a follow-on benchmark campaign on that same Orin NX unit, deliberately targeting gaps a literature check confirmed were open — power-mode efficiency, hardware throttling under real inference workloads, a matched-model inference-stack comparison, and DLA availability — with paper 10 as the overview and 11-14 as the individual campaigns, including one reported negative result.
