@@ -284,6 +284,26 @@ Valve's ARM64 SteamOS grafted onto an NVIDIA Jetson Orin Nano 8GB until Windows 
 
 ---
 
+## x86 Embedded Platforms
+
+### 32. A Dark PCIe Slot, a Fuse-Capped GPU, and a Hidden Root Port: Diagnosing Link Ceilings on an UP Xtreme i11
+
+Three successive PCIe faults on an AAEON UP Xtreme i11 (Tiger Lake-UP3), each of which looked like the previous one's cause and was not: a card that did not enumerate, a link that negotiated only Gen2, and a Gen2 ceiling that proved to be fused rather than configured. Resolved by reading the register that gates each behaviour rather than the one that reports it, and validated by swapping a P104-100 for an RTX 3060.
+
+**Key findings:**
+- Intel hides unused PCIe root ports, so an empty slot is invisible in `lspci` — the slot's identity must come from a seated device's parent chain, and characterising a slot while empty sent diagnosis to an unrelated Thunderbolt 4 port
+- `SltSta.PresDet-` together with `LnkDisable-` and `Train-` is a mechanical fault (card not making contact), not a configuration fault; a misconfigured card trains at reduced speed, not `Width x0`
+- `LnkCap2`'s supported-speeds vector is the binding constraint on link speed; raising a target link speed on either end accomplishes nothing while the endpoint does not advertise support
+- The P104-100's Gen2 ceiling is hardware-enforced: `GEN2_DIS` is a writable *control* bit, but `LnkCap2`/`LnkCap` writes to the XVE config shadow do not stick — a working unlock at one generation implies nothing about the next
+- Read `pcie.link.gen.gpumax`, not `.current`, before blaming a patch: the keeper held the link one generation *above* the card's declared maximum
+- An RTX 3060 reached Gen4 x4 (16 GT/s) immediately with no patch, confirming the host was never the limit — but BAR1 remains pinned at 256 MiB of a supported 16 GiB because a 2021 BIOS leaves the bridge prefetchable window at 288 MiB
+
+**Platform:** AAEON UP Xtreme i11 (UPX-TGL01, i5-1145GRE) running Bazzite 45.20261207, NVIDIA 580.196.07 | **Date:** December 2026
+
+[Read full paper →](upxtreme-x86/research_32_pcie_slot_gen_ceiling_upxtreme.md) · Raw data: [PCIe link measurements](upxtreme-x86/pcie_link_measurements.csv)
+
+---
+
 ## About
 
 Papers 1-3 document research from production deployments on a Seeed Studio reComputer J3011 (Jetson Orin Nano 8GB on a J401 carrier), emphasizing practical systems-level challenges in edge AI deployment. Papers 4-5 document findings from building and evaluating a multi-model small-LLM fine-tuning pipeline, emphasizing failure modes that produce valid-looking but degraded artifacts, and the evaluation rigor required to trust A/B comparisons between fine-tuned models. Paper 6 documents hardware-level board bring-up, covering device-discovery methodology and firmware-flashing tool regressions under real-world host constraints. Paper 7 returns to the Jetson platform at the thermal and power-management layer, documenting a configuration-encoding trap and the measurement discipline required for trustworthy thermal benchmarks. Paper 8 extends that measurement discipline to storage, characterizing an unbranded NVMe SSD non-destructively on a live system and treating the instrument itself as something requiring validation. Paper 9 returns to the strip-and-tune methodology of the early Nano papers, testing it on an Orin NX 16GB to separate what generalizes across a module family from what is board-specific and must be re-derived. Papers 10-14 are a follow-on benchmark campaign on that same Orin NX unit, deliberately targeting gaps a literature check confirmed were open — power-mode efficiency, hardware throttling under real inference workloads, a matched-model inference-stack comparison, and DLA availability — with paper 10 as the overview and 11-14 as the individual campaigns, including one reported negative result.

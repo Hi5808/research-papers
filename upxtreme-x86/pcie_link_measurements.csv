@@ -1,0 +1,7 @@
+config,device_id,device_name,root_port,acpi_path,slot_lnkcap_speed,slot_lnkcap2_speeds,slot_power_limit_w,negotiated_gen,negotiated_width,gpu_lnkcap2_raw,gpu_declared_max_gen,theoretical_gbps,bar1_current,bar1_max_supported,bridge_prefetch_window,keeper_active,limiting_element
+slot_empty,,,"00:07.0 (TB4, misidentified)",\_SB_.PC00.TRP0,2.5GT/s,2.5GT/s,0,n/a,0,,,,,,,,"no card: SltSta PresDet- / Train- / LnkDisable-"
+p104_stock,10de:1b87,NVIDIA P104-100,00:06.0,\_SB_.PC00.PEG0,16GT/s,2.5-16GT/s,75,1,4,0x6,1,1.0,256MB,256MB,288M,no,RM core rewrites NV_XP_PL_LINK_CONFIG_0 to Gen1
+p104_keeper,10de:1b87,NVIDIA P104-100,00:06.0,\_SB_.PC00.PEG0,16GT/s,2.5-16GT/s,75,2,4,0x6,1,2.0,256MB,256MB,288M,yes,card fuse: LnkCap2 8GT/s bit clear and write-protected
+p104_gen3_attempt_a,10de:1b87,NVIDIA P104-100,00:06.0,\_SB_.PC00.PEG0,16GT/s,2.5-16GT/s,75,2,4,0x6,1,2.0,256MB,256MB,288M,yes,"targets raised (SPEED=2/TLS=3) but LnkCap2 unchanged; stayed Gen2"
+p104_gen3_attempt_b,10de:1b87,NVIDIA P104-100,00:06.0,\_SB_.PC00.PEG0,16GT/s,2.5-16GT/s,75,2,4,0x6,1,2.0,256MB,256MB,288M,yes,"LNKCAP2|=0x8 and LNKCAP speed=3 writes DID NOT STICK; read back 0x6 / 0x00454C42"
+rtx3060_stock,10de:2504,NVIDIA GeForce RTX 3060,00:06.0,\_SB_.PC00.PEG0,16GT/s,2.5-16GT/s,75,4,4,,4,7.9,256MB,16GB,288M,no (nv_p104 syms=0),"link at ceiling; BAR1 pinned by 288M bridge window (BIOS UXTGBM14 2021-11-05)"
